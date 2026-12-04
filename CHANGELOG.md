@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-04
+
+### Added
+
+- **Diagnostics.** **Download diagnostics** on the Mac Sync page now gives a file to attach to a bug report: the version, the last sync time, and how many calendars, lists, folders and albums came over, with each album's photo count. Titles, events, notes, file names and the Mac's name are left out.
+
+### Changed
+
+- **The device follows the Mac's name.** Renaming the Mac now renames its device in Home Assistant at the next sync. Before, it kept the name from the first sync.
+- **Photo uploads to big albums take less work.** Each uploaded photo used to tidy up every file name in its album to check it belonged; the album's names are now worked out once per sync.
+
 ## [1.1.3] - 2026-11-22
 
 ### Fixed
@@ -88,6 +99,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   each photo album, and a last-sync sensor. Photos are saved to
   `/media/mac_sync/<album>/`.
 
+[1.2.0]: https://github.com/bisman-automations/ha-sync/compare/v1.1.3...v1.2.0
 [1.1.3]: https://github.com/bisman-automations/ha-sync/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/bisman-automations/ha-sync/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/bisman-automations/ha-sync/compare/v1.1.0...v1.1.1

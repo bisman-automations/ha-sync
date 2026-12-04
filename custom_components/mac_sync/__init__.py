@@ -17,8 +17,11 @@ from homeassistant.components.http import KEY_HASS, HomeAssistantView
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers import config_validation as cv, device_registry as dr
+from homeassistant.helpers.dispatcher import (
+    async_dispatcher_connect,
+    async_dispatcher_send,
+)
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
@@ -38,7 +41,7 @@ _LOGGER = logging.getLogger(__name__)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PLATFORMS = [Platform.CALENDAR, Platform.TODO, Platform.SENSOR]
-VERSION = "1.1.3"
+VERSION = "1.2.0"
 
 _SAFE = re.compile(r"[^A-Za-z0-9._-]+")
 
@@ -64,10 +67,14 @@ class MacSyncStore:
         self.data: dict[str, Any] = {s: {} for s in SECTIONS}
         self.data["last_sync"] = None
         self.data["source"] = None
+        # album slug -> the safe file names it lists, so each uploaded photo
+        # is checked without cleaning every name in the album again.
+        self._album_files: dict[str, set[str]] = {}
 
     async def async_load(self) -> None:
         if stored := await self._store.async_load():
             self.data.update(stored)
+        self._album_files.clear()
 
     async def async_apply(self, payload: dict[str, Any]) -> dict[str, Any]:
         """Apply a push from the Mac. Returns photo files HA still needs.
@@ -86,6 +93,7 @@ class MacSyncStore:
                 # Settle each album's folder name once, before touching disk.
                 for album in self.data[section].values():
                     album["slug"] = safe_name(album.get("slug") or album["title"])
+                self._album_files.clear()
         self.data["last_sync"] = dt_util.utcnow().isoformat()
         self.data["source"] = payload.get("source")
 
@@ -117,7 +125,9 @@ class MacSyncStore:
             if album.get("slug") != slug:
                 continue
             files = album.get("files", [])
-            if filename not in {safe_name(f) for f in files}:
+            if (names := self._album_files.get(slug)) is None:
+                names = self._album_files[slug] = {safe_name(f) for f in files}
+            if filename not in names:
                 return
             synced = min(album.get("synced", 0) + 1, len(files))
             if synced == album.get("synced"):
@@ -260,6 +270,22 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await store.async_load()
     entry.runtime_data = store
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+    @callback
+    def _follow_mac_name() -> None:
+        """Name the device after the Mac when it's renamed."""
+        name = store.data.get("source")
+        if not name:
+            return
+        registry = dr.async_get(hass)
+        for device in dr.async_entries_for_config_entry(registry, entry.entry_id):
+            if device.name != name:
+                registry.async_update_device(device.id, name=name)
+
+    _follow_mac_name()
+    entry.async_on_unload(
+        async_dispatcher_connect(hass, SIGNAL_UPDATE, _follow_mac_name)
+    )
     return True
 
 

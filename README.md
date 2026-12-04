@@ -90,7 +90,7 @@ cp -R "build/HA Sync.app" /Applications/
 
 ## What shows up in Home Assistant
 
-Everything is on one device. Its name is the Mac's sharing name, the manufacturer is Apple, and the model is macOS (Mac Sync).
+Everything is on one device. Its name is the Mac's sharing name, and it follows when you rename the Mac, the manufacturer is Apple, and the model is macOS (Mac Sync).
 
 | Source on the Mac | Entity | State | Attributes |
 | --- | --- | --- | --- |
@@ -200,6 +200,8 @@ logger:
   logs:
     custom_components.mac_sync: debug
 ```
+
+For a bug report, **Download diagnostics** on the Mac Sync page as well. It has counts only (how many calendars, lists, folders and albums, and how many photos each album has synced), never titles, events, notes or file names.
 
 The app's own errors are the lines in the menu, not that log. Report problems at [Issues](https://github.com/bisman-automations/ha-sync/issues) with the Home Assistant version, the Mac Sync version from **Test Connection**, the macOS version, and the menu text.
 
